@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Café Natalino SEINFRA · 11/12</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,800;1,9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  /* Paleta institucional da Prefeitura do Recife (Manual de Marca 2021) + dourado natalino */
+  :root{
+    --azul:#173DB7; --azul-2:#008AF4; --azul-noite:#0B1F66;
+    --verde:#006E2B; --verde-2:#42DA2E;
+    --laranja:#E94E1B; --laranja-2:#FC9346;
+    --ouro:#F2C14E; --creme:#FFF8EC; --papel:#FFFFFF;
+    --tinta:#14213D; --tinta-2:#55607A; --linha:#E7E1D4;
+    --raio:18px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Plus Jakarta Sans",system-ui,sans-serif;color:var(--tinta);
+    background:var(--creme);min-height:100vh;
+  }
+  .hero{position:relative;overflow:hidden;padding-bottom:70px;
+    background:radial-gradient(1200px 600px at 50% -200px,#2450D8 0%,transparent 70%),linear-gradient(180deg,var(--azul-noite) 0%,var(--azul) 100%)}
+  /* céu estrelado */
+  .ceu{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+  .ceu i{position:absolute;width:3px;height:3px;border-radius:50%;background:#fff;opacity:.7;animation:pisca 3s infinite ease-in-out}
+  @keyframes pisca{50%{opacity:.15}}
+
+  /* varal de luzes nas cores da Prefeitura */
+  .varal{position:relative;height:64px;z-index:2}
+  .varal svg{width:100%;height:64px;display:block}
+  .lampada{animation:brilho 2.4s infinite ease-in-out}
+  .lampada:nth-child(3n){animation-delay:.8s}.lampada:nth-child(3n+1){animation-delay:1.6s}
+  @keyframes brilho{50%{opacity:.35}}
+
+  header{position:relative;z-index:2;text-align:center;color:#fff;padding:8px 20px 30px}
+  .selo{display:inline-flex;align-items:center;gap:10px;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;
+        background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);padding:8px 16px;border-radius:999px;backdrop-filter:blur(4px)}
+  .selo b{display:inline-flex;gap:3px}.selo b span{width:8px;height:8px;border-radius:50%}
+  h1{font-family:"Fraunces",serif;font-weight:800;font-size:clamp(44px,8vw,84px);line-height:.95;margin:22px 0 10px;letter-spacing:-.02em}
+  h1 em{font-style:italic;font-weight:600;color:var(--ouro);display:block;font-size:.62em;margin-bottom:6px}
+  .sub{font-size:17px;opacity:.88;max-width:560px;margin:0 auto}
+  .info{display:flex;justify-content:center;flex-wrap:wrap;gap:12px;margin-top:28px}
+  .chip{display:flex;align-items:center;gap:10px;background:#fff;color:var(--tinta);padding:12px 18px;border-radius:14px;font-weight:700;font-size:15px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+  .chip small{display:block;font-size:11px;font-weight:600;color:var(--tinta-2);text-transform:uppercase;letter-spacing:.08em}
+  .chip .ic{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;font-size:19px}
+
+  main{position:relative;z-index:3;max-width:980px;margin:-70px auto 0;padding:0 18px 80px}
+  .painel{background:var(--papel);border-radius:26px;box-shadow:0 24px 60px rgba(11,31,102,.18);overflow:hidden}
+  .faixa{height:10px;background:repeating-linear-gradient(-45deg,var(--laranja) 0 18px,#fff 18px 30px,var(--verde) 30px 48px,#fff 48px 60px)}
+  .topo{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding:26px 30px 10px}
+  .topo h2{font-family:"Fraunces",serif;font-size:28px;font-weight:800}
+  .topo p{color:var(--tinta-2);font-size:14px;margin-top:4px}
+  .progresso{min-width:220px}
+  .progresso .barra{height:10px;background:#EEF1FA;border-radius:99px;overflow:hidden;margin-top:6px}
+  .progresso .barra div{height:100%;background:linear-gradient(90deg,var(--verde),var(--verde-2));border-radius:99px;transition:width .4s}
+  .progresso span{font-size:13px;font-weight:700;color:var(--tinta-2)}
+
+  .cab{display:grid;grid-template-columns:1.05fr 1.3fr;gap:20px;padding:14px 30px;font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--tinta-2);border-bottom:1px solid var(--linha)}
+  .grupo{padding:18px 30px 4px;font-family:"Fraunces",serif;font-style:italic;font-weight:600;font-size:18px;color:var(--azul);display:flex;align-items:center;gap:10px}
+  .grupo::after{content:"";flex:1;height:1px;background:var(--linha)}
+  .linha{display:grid;grid-template-columns:1.05fr 1.3fr;gap:20px;align-items:center;padding:14px 30px;border-bottom:1px dashed var(--linha)}
+  .linha:last-child{border-bottom:0}
+  .item{display:flex;gap:14px;align-items:center}
+  .item .ic{flex:none;width:52px;height:52px;border-radius:14px;display:grid;place-items:center;font-size:26px;background:var(--creme)}
+  .item h3{font-size:16px;font-weight:800}
+  .item p{font-size:13px;color:var(--tinta-2);margin-top:2px}
+  .item .tag{display:inline-block;margin-top:6px;font-size:11px;font-weight:700;padding:3px 8px;border-radius:99px;background:#EAF0FF;color:var(--azul)}
+  .item .tag.ok{background:#E3F6E8;color:var(--verde)}
+
+  .vagas{display:flex;flex-wrap:wrap;gap:8px}
+  .vaga{display:flex;align-items:center;gap:6px;border:1.5px dashed #C9D3F0;border-radius:12px;padding:5px 5px 5px 12px;background:#FAFBFF;min-width:200px;flex:1}
+  .vaga input{border:0;background:transparent;font:inherit;font-size:14px;flex:1;min-width:0;outline:none;color:var(--tinta)}
+  .vaga input::placeholder{color:#98A2BD}
+  .vaga button{border:0;cursor:pointer;font:inherit;font-weight:800;font-size:13px;color:#fff;background:var(--laranja);padding:8px 12px;border-radius:9px;transition:transform .15s,background .15s}
+  .vaga button:hover{background:#d13f0f;transform:translateY(-1px)}
+  .vaga.cheia{border:1.5px solid transparent;background:linear-gradient(135deg,#E9FBEF,#F4FFF6);padding:9px 12px}
+  .vaga.cheia .nome{font-weight:700;font-size:14px;flex:1;display:flex;align-items:center;gap:8px}
+  .vaga.cheia .nome::before{content:"✓";display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--verde);color:#fff;font-size:12px}
+  .vaga.cheia button{background:transparent;color:var(--tinta-2);padding:4px 6px;font-size:16px}
+
+  .aviso{display:flex;gap:12px;align-items:flex-start;margin:22px 30px 30px;padding:16px 18px;border-radius:14px;background:#FFF4E8;color:#7A3410;font-size:14px;line-height:1.5}
+  footer{text-align:center;color:var(--tinta-2);font-size:13px;margin-top:26px;line-height:1.6}
+  footer b{color:var(--azul)}
+  .amostra{position:fixed;right:14px;bottom:14px;z-index:9;background:var(--tinta);color:#fff;font-size:12px;font-weight:700;padding:8px 12px;border-radius:10px;opacity:.9}
+
+  @media (max-width:720px){
+    .cab{display:none}
+    .linha{grid-template-columns:1fr;gap:12px;padding:16px 20px}
+    .topo,.grupo{padding-left:20px;padding-right:20px}
+    .vaga{min-width:100%}
+  }
+</style>
+</head>
+<body>
+<div class="hero">
+<div class="ceu" id="ceu"></div>
+
+<div class="varal" aria-hidden="true">
+  <svg viewBox="0 0 1200 64" preserveAspectRatio="none" id="varal"></svg>
+</div>
+
+<header>
+  <div class="selo">
+    <b><span style="background:var(--azul-2)"></span><span style="background:var(--verde-2)"></span><span style="background:var(--laranja-2)"></span></b>
+    Secretaria de Infraestrutura · Prefeitura do Recife
+  </div>
+  <h1><em>nosso</em>Café Natalino</h1>
+  <p class="sub">Um café da manhã coletivo para celebrar o ano com a equipe. Escolha o que vai levar e deixe seu nome ao lado do item.</p>
+  <div class="info">
+    <div class="chip"><div class="ic" style="background:#EAF0FF">📅</div><div><small>Data</small>Sexta, 11 de dezembro</div></div>
+    <div class="chip"><div class="ic" style="background:#FFF0E6">⏰</div><div><small>Horário</small>10h</div></div>
+    <div class="chip"><div class="ic" style="background:#E3F6E8">📍</div><div><small>Local</small>Gabinete da SEINFRA</div></div>
+  </div>
+</header>
+</div>
+
+<main>
+  <section class="painel">
+    <div class="faixa"></div>
+    <div class="topo">
+      <div>
+        <h2>O que vamos levar</h2>
+        <p>Cada item tem algumas vagas. Basta escrever seu nome e confirmar.</p>
+      </div>
+      <div class="progresso">
+        <span id="contagem">0 de 0 vagas preenchidas</span>
+        <div class="barra"><div id="barra" style="width:0"></div></div>
+      </div>
+    </div>
+    <div class="cab"><div>Item</div><div>Quem vai trazer</div></div>
+    <div id="lista"></div>
+    <div class="aviso">🎄 <div><b>Amostra visual.</b> Os itens acima são apenas exemplos para avaliar o layout; a lista definitiva será montada depois da sua aprovação. Nesta amostra os nomes ficam salvos só neste navegador.</div></div>
+  </section>
+  <footer>Feito com carinho pela equipe da <b>SEINFRA</b> · Recife, dezembro de 2026</footer>
+</main>
+
+<div class="amostra">AMOSTRA DE TESTE</div>
+
+<script>
+// ---------- Itens de exemplo (serão substituídos pela lista definitiva) ----------
+const ITENS = [
+  {grupo:"Bebidas", id:"cafe", ic:"☕", nome:"Café", desc:"Garrafa térmica de 1 litro", vagas:3},
+  {grupo:"Bebidas", id:"suco", ic:"🧃", nome:"Suco", desc:"Caixa ou garrafa de 1 litro", vagas:2},
+  {grupo:"Salgados", id:"pao", ic:"🥖", nome:"Pão francês ou pão de queijo", desc:"Cerca de 10 unidades", vagas:2},
+  {grupo:"Salgados", id:"cuscuz", ic:"🌽", nome:"Cuscuz", desc:"Uma cuscuzeira média", vagas:2},
+  {grupo:"Doces", id:"bolo", ic:"🍰", nome:"Bolo", desc:"Bolo de rolo, de macaxeira ou outro", vagas:3},
+  {grupo:"Frutas e utensílios", id:"frutas", ic:"🍉", nome:"Frutas cortadas", desc:"Um pote ou travessa", vagas:2},
+  {grupo:"Frutas e utensílios", id:"descart", ic:"🥤", nome:"Copos e pratos descartáveis", desc:"Um pacote de cada", vagas:1},
+];
+const pre = {cafe:["Maria Souza"], bolo:["João Lima"]}; // nomes de exemplo
+
+let dados;
+try { dados = JSON.parse(localStorage.getItem("cafe-natalino-amostra")) || pre; } catch(e){ dados = pre; }
+const salvar = () => { try{ localStorage.setItem("cafe-natalino-amostra", JSON.stringify(dados)); }catch(e){} };
+const esc = s => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;"}[c]));
+
+function render(){
+  const el = document.getElementById("lista"); let html = "", grupo = "", total = 0, cheias = 0;
+  for (const it of ITENS){
+    if (it.grupo !== grupo){ grupo = it.grupo; html += `<div class="grupo">${grupo}</div>`; }
+    const nomes = dados[it.id] || []; total += it.vagas; cheias += Math.min(nomes.length, it.vagas);
+    const falta = it.vagas - nomes.length;
+    let vagas = nomes.map((n,i)=>`<div class="vaga cheia"><span class="nome">${esc(n)}</span><button title="Remover" onclick="remover('${it.id}',${i})">×</button></div>`).join("");
+    for (let i=0;i<falta;i++) vagas += `<form class="vaga" onsubmit="return add(event,'${it.id}')"><input maxlength="40" placeholder="Seu nome" aria-label="Seu nome para ${esc(it.nome)}"><button>Eu levo</button></form>`;
+    html += `<div class="linha"><div class="item"><div class="ic">${it.ic}</div><div><h3>${it.nome}</h3><p>${it.desc}</p>
+      <span class="tag ${falta<=0?'ok':''}">${falta<=0?'Completo 🎉':falta+(falta>1?' vagas livres':' vaga livre')}</span></div></div>
+      <div class="vagas">${vagas}</div></div>`;
+  }
+  el.innerHTML = html;
+  document.getElementById("contagem").textContent = `${cheias} de ${total} vagas preenchidas`;
+  document.getElementById("barra").style.width = (total? cheias/total*100 : 0) + "%";
+}
+function add(e,id){ e.preventDefault(); const v = e.target.querySelector("input").value.trim(); if(!v) return false;
+  (dados[id] ||= []).push(v); salvar(); render(); return false; }
+function remover(id,i){ dados[id].splice(i,1); salvar(); render(); }
+render();
+
+// ---------- Céu e varal de luzes ----------
+const ceu = document.getElementById("ceu");
+for (let i=0;i<70;i++){ const s=document.createElement("i"); s.style.left=Math.random()*100+"%"; s.style.top=Math.random()*100+"%";
+  s.style.animationDelay=(Math.random()*3)+"s"; const t=Math.random()<.2?4:2; s.style.width=s.style.height=t+"px"; ceu.appendChild(s); }
+const cores = ["#008AF4","#42DA2E","#FC9346","#F2C14E","#E94E1B","#FFFFFF"];
+let svg = `<path d="M0 8 Q150 48 300 8 T600 8 T900 8 T1200 8" stroke="#0A1A55" stroke-width="2" fill="none"/>`;
+for (let k=0;k<24;k++){ const x = 25 + k*48.5; const fase = (x%300)/300; const y = 8 + 40*Math.sin(Math.PI*fase)*0.75;
+  svg += `<g class="lampada"><rect x="${x-3}" y="${y-2}" width="6" height="6" rx="1" fill="#0A1A55"/><ellipse cx="${x}" cy="${y+12}" rx="6" ry="9" fill="${cores[k%cores.length]}"/></g>`; }
+document.getElementById("varal").innerHTML = svg;
+</script>
+</body>
+</html>
