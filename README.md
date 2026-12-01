@@ -24,12 +24,14 @@ Enquanto `API_URL` estiver vazia, a página funciona em **modo de demonstração
 
 Os itens são lidos da aba **Itens** da planilha. Para incluir, retirar ou mudar quantas pessoas levam cada item, basta editar essa aba. Não é preciso mexer no código.
 
-| id | grupo | icone | item | descricao | vagas |
-|----|-------|-------|------|-----------|-------|
-| cafe | Bebidas | ☕ | Café | Garrafa térmica de 1 litro | 3 |
+| id | grupo | icone | item | descricao | vagas | livre |
+|----|-------|-------|------|-----------|-------|-------|
+| item01 | Bolos | 🎂 | Bolo de chocolate | 1 unidade | 1 | |
+| livre1 | Itens livres | ✨ | Item livre | Você escolhe o que levar | 1 | SIM |
 
 - **id**: identificador curto, sem espaços. Não o altere depois que houver nomes inscritos.
 - **vagas**: quantas pessoas podem levar aquele item.
+- **livre**: `SIM` para itens em que a própria pessoa escreve o que vai levar.
 
 ## Regras de segurança da lista
 

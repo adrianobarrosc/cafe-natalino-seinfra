@@ -89,6 +89,9 @@
   .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,30px);opacity:0;pointer-events:none;z-index:20;
     background:var(--verde);color:#fff;font-weight:700;font-size:14px;padding:12px 18px;border-radius:12px;box-shadow:0 12px 30px rgba(0,0,0,.2);transition:.3s;max-width:90vw;text-align:center}
   .toast.mostra{opacity:1;transform:translate(-50%,0)}.toast.erro{background:var(--laranja)}
+  .vaga.livre{flex-wrap:wrap;gap:4px 6px}
+  .vaga.livre input.esc{flex-basis:100%;padding:4px 0;border-bottom:1px dashed #C9D3F0;font-weight:600}
+  .linha-livre .item .ic{background:#FFF4D6}
   .aviso{display:flex;gap:12px;align-items:flex-start;margin:22px 30px 30px;padding:16px 18px;border-radius:14px;background:#FFF4E8;color:#7A3410;font-size:14px;line-height:1.5}
   footer{text-align:center;color:var(--tinta-2);font-size:13px;margin-top:26px;line-height:1.6}
   footer b{color:var(--azul)}
@@ -131,7 +134,7 @@
     <div class="topo">
       <div>
         <h2>O que vamos levar</h2>
-        <p>Cada item tem algumas vagas. Basta escrever seu nome e confirmar.</p>
+        <p>Cada item é levado por uma pessoa. Escreva seu nome ao lado do que vai trazer.<br>Nos <b>itens livres</b>, você também escolhe o que levar.</p>
       </div>
       <div class="progresso">
         <span class="sync" id="sync">Conectando…</span>
@@ -158,13 +161,10 @@ const ATUALIZAR_A_CADA = 8000; // ms
 // =================================================
 
 const DEMO = [
-  {grupo:"Bebidas", id:"cafe", icone:"☕", item:"Café", descricao:"Garrafa térmica de 1 litro", vagas:3},
-  {grupo:"Bebidas", id:"suco", icone:"🧃", item:"Suco", descricao:"Caixa ou garrafa de 1 litro", vagas:2},
-  {grupo:"Salgados", id:"pao", icone:"🥖", item:"Pão francês ou pão de queijo", descricao:"Cerca de 10 unidades", vagas:2},
-  {grupo:"Salgados", id:"cuscuz", icone:"🌽", item:"Cuscuz", descricao:"Uma cuscuzeira média", vagas:2},
-  {grupo:"Doces", id:"bolo", icone:"🍰", item:"Bolo", descricao:"Bolo de rolo, de macaxeira ou outro", vagas:3},
-  {grupo:"Frutas e utensílios", id:"frutas", icone:"🍉", item:"Frutas cortadas", descricao:"Um pote ou travessa", vagas:2},
-  {grupo:"Frutas e utensílios", id:"descart", icone:"🥤", item:"Copos e pratos descartáveis", descricao:"Um pacote de cada", vagas:1},
+  {grupo:"Bolos", id:"01", icone:"🎂", item:"Bolo de chocolate", descricao:"1 unidade", vagas:1},
+  {grupo:"Salgados", id:"16", icone:"🍗", item:"Coxinhas", descricao:"30 unidades", vagas:1},
+  {grupo:"Bebidas", id:"19", icone:"🥤", item:"Refrigerante", descricao:"3 garrafas de 2 litros", vagas:1},
+  {grupo:"Itens livres", id:"livre1", icone:"✨", item:"Item livre", descricao:"Você escolhe o que levar", vagas:1, livre:true},
 ];
 
 const ls = {
@@ -197,18 +197,21 @@ async function carregar(){
 
 async function add(ev, id){
   ev.preventDefault();
-  const form = ev.target, input = form.querySelector("input"), botao = form.querySelector("button");
-  const nome = input.value.replace(/\s+/g," ").trim().slice(0,40);
-  if (!nome){ input.focus(); return false; }
+  const form = ev.target, botao = form.querySelector("button");
+  const inpNome = form.querySelector("input[data-campo=nome]"), inpEsc = form.querySelector("input[data-campo=escolha]");
+  const nome = inpNome.value.replace(/\s+/g," ").trim().slice(0,40);
+  const escolha = inpEsc ? inpEsc.value.replace(/\s+/g," ").trim().slice(0,60) : "";
+  if (inpEsc && !escolha){ inpEsc.focus(); aviso("Escreva o que você vai levar.", true); return false; }
+  if (!nome){ inpNome.focus(); return false; }
   if (!API_URL){
     const it = itens.find(i => i.id === id);
     if (it.nomes.length >= it.vagas){ aviso("Esse item já está completo."); return false; }
-    const h = "d" + Date.now(); it.nomes.push({nome, h}); meus[h] = h; ls.set("cafe-natalino-meus", meus);
+    const h = "d" + Date.now(); it.nomes.push({nome, escolha, h}); meus[h] = h; ls.set("cafe-natalino-meus", meus);
     demoSalvar(itens); render(); aviso(`Obrigado, ${nome}! 🎄`); return false;
   }
   ocupado = true; botao.disabled = true; botao.textContent = "Salvando…";
   try {
-    const r = await api({acao:"adicionar", id, nome});
+    const r = await api({acao:"adicionar", id, nome, escolha});
     if (r.ok){ meus[r.h] = r.token; ls.set("cafe-natalino-meus", meus); aviso(`Obrigado, ${nome}! Seu nome foi registrado 🎄`); }
     else aviso(r.erro, true);
     if (r.itens){ itens = r.itens; }
@@ -248,13 +251,16 @@ function render(){
     if (it.grupo !== grupo){ grupo = it.grupo; html += `<div class="grupo">${esc(grupo)}</div>`; }
     const nomes = it.nomes || []; total += it.vagas; cheias += Math.min(nomes.length, it.vagas);
     const falta = it.vagas - nomes.length;
-    let vagas = nomes.map(n => `<div class="vaga cheia"><span class="nome">${esc(n.nome)}</span>${meus[n.h] ? `<button title="Remover meu nome" onclick="remover('${esc(it.id)}','${esc(n.h)}')">×</button>` : ""}</div>`).join("");
+    let vagas = nomes.map(n => `<div class="vaga cheia"><span class="nome">${it.livre && n.escolha ? `<span><b>${esc(n.escolha)}</b> · ${esc(n.nome)}</span>` : esc(n.nome)}</span>${meus[n.h] ? `<button title="Remover meu nome" onclick="remover('${esc(it.id)}','${esc(n.h)}')">×</button>` : ""}</div>`).join("");
     for (let i=0;i<falta;i++){
       const k = it.id + "-" + i;
-      vagas += `<form class="vaga" onsubmit="return add(event,'${esc(it.id)}')"><input data-k="${esc(k)}" maxlength="40" placeholder="Seu nome" aria-label="Seu nome para ${esc(it.item)}" value="${esc(digitando[k]||"")}"><button>Eu levo</button></form>`;
+      const campoEsc = it.livre ? `<input class="esc" data-campo="escolha" data-k="${esc(k)}-e" maxlength="60" placeholder="O que vai levar?" aria-label="O que você vai levar" value="${esc(digitando[k+"-e"]||"")}">` : "";
+      vagas += `<form class="vaga${it.livre?" livre":""}" onsubmit="return add(event,'${esc(it.id)}')">${campoEsc}<input data-campo="nome" data-k="${esc(k)}" maxlength="40" placeholder="Seu nome" aria-label="Seu nome para ${esc(it.item)}" value="${esc(digitando[k]||"")}"><button>Eu levo</button></form>`;
     }
-    html += `<div class="linha"><div class="item"><div class="ic">${esc(it.icone)}</div><div><h3>${esc(it.item)}</h3><p>${esc(it.descricao)}</p>
-      <span class="tag ${falta<=0?'ok':''}">${falta<=0?'Completo 🎉':falta+(falta>1?' vagas livres':' vaga livre')}</span></div></div>
+    const titulo = it.livre && nomes[0] && nomes[0].escolha ? nomes[0].escolha : it.item;
+    const tag = falta<=0 ? (it.vagas===1 ? "Já tem quem leve 🎉" : "Completo 🎉") : (it.vagas===1 ? "Disponível" : falta+(falta>1?" vagas livres":" vaga livre"));
+    html += `<div class="linha${it.livre?" linha-livre":""}"><div class="item"><div class="ic">${esc(it.icone)}</div><div><h3>${esc(titulo)}</h3><p>${titulo !== it.item ? "Item livre, sugestão da equipe" : esc(it.descricao)}</p>
+      <span class="tag ${falta<=0?'ok':''}">${tag}</span></div></div>
       <div class="vagas">${vagas}</div></div>`;
   }
   el.innerHTML = html;

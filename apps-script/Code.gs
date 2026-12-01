@@ -2,8 +2,9 @@
  * Café Natalino SEINFRA — back-end em Google Apps Script
  *
  * Abas da planilha:
- *  - "Itens":       id | grupo | icone | item | descricao | vagas
- *  - "Inscrições":  data_hora | id_item | item | nome | token
+ *  - "Itens":       id | grupo | icone | item | descricao | vagas | livre
+ *                   (livre = SIM: a pessoa escreve o que vai levar)
+ *  - "Inscrições":  data_hora | id_item | item | nome | token | o_que_vai_levar
  *
  * Regras:
  *  - Todo registro passa por um bloqueio (LockService): dois envios ao mesmo
@@ -22,7 +23,7 @@ function configurar() {
   let itens = ss.getSheetByName(ABA_ITENS);
   if (!itens) {
     itens = ss.insertSheet(ABA_ITENS);
-    itens.appendRow(['id', 'grupo', 'icone', 'item', 'descricao', 'vagas']);
+    itens.appendRow(['id', 'grupo', 'icone', 'item', 'descricao', 'vagas', 'livre']);
     [
       ['cafe', 'Bebidas', '☕', 'Café', 'Garrafa térmica de 1 litro', 3],
       ['suco', 'Bebidas', '🧃', 'Suco', 'Caixa ou garrafa de 1 litro', 2],
@@ -30,14 +31,14 @@ function configurar() {
       ['bolo', 'Doces', '🍰', 'Bolo', 'Bolo de rolo, de macaxeira ou outro', 3],
     ].forEach(r => itens.appendRow(r));
     itens.setFrozenRows(1);
-    itens.getRange('A1:F1').setFontWeight('bold');
+    itens.getRange('A1:G1').setFontWeight('bold');
   }
   let insc = ss.getSheetByName(ABA_INSCRICOES);
   if (!insc) {
     insc = ss.insertSheet(ABA_INSCRICOES);
-    insc.appendRow(['data_hora', 'id_item', 'item', 'nome', 'token']);
+    insc.appendRow(['data_hora', 'id_item', 'item', 'nome', 'token', 'o_que_vai_levar']);
     insc.setFrozenRows(1);
-    insc.getRange('A1:E1').setFontWeight('bold');
+    insc.getRange('A1:F1').setFontWeight('bold');
     insc.hideColumns(5); // token fica oculto
   }
 }
@@ -66,6 +67,8 @@ function adicionar_(d) {
   if (!nome) return { ok: false, erro: 'Escreva seu nome.' };
   const item = itens_().find(i => i.id === d.id);
   if (!item) return { ok: false, erro: 'Item não encontrado.' };
+  const escolha = String(d.escolha || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+  if (item.livre && !escolha) return { ok: false, erro: 'Escreva o que você vai levar.' };
 
   const atuais = inscricoes_().filter(r => r.id === item.id);
   if (atuais.length >= item.vagas) {
@@ -76,7 +79,7 @@ function adicionar_(d) {
   }
   const token = Utilities.getUuid();
   SpreadsheetApp.getActive().getSheetByName(ABA_INSCRICOES)
-    .appendRow([new Date(), item.id, item.item, nome, token]);
+    .appendRow([new Date(), item.id, item.item, nome, token, item.livre ? escolha : '']);
   return { ok: true, token, h: hash_(token), itens: lista_() };
 }
 
@@ -97,12 +100,15 @@ function itens_() {
   return v.filter(r => r[0]).map(r => ({
     id: String(r[0]).trim(), grupo: String(r[1]), icone: String(r[2]),
     item: String(r[3]), descricao: String(r[4]), vagas: Number(r[5]) || 1,
+    livre: /^s(im)?$/i.test(String(r[6] || '').trim()),
   }));
 }
 
 function inscricoes_() {
   const v = SpreadsheetApp.getActive().getSheetByName(ABA_INSCRICOES).getDataRange().getValues().slice(1);
-  return v.filter(r => r[1]).map(r => ({ id: String(r[1]).trim(), nome: String(r[3]), token: String(r[4]) }));
+  return v.filter(r => r[1]).map(r => ({
+    id: String(r[1]).trim(), nome: String(r[3]), token: String(r[4]), escolha: String(r[5] || ''),
+  }));
 }
 
 /** Lista pública: nunca envia os tokens, só um "dono" opaco para o próprio aparelho reconhecer. */
@@ -110,7 +116,7 @@ function lista_() {
   const insc = inscricoes_();
   return itens_().map(i => ({
     ...i,
-    nomes: insc.filter(r => r.id === i.id).map(r => ({ nome: r.nome, h: hash_(r.token) })),
+    nomes: insc.filter(r => r.id === i.id).map(r => ({ nome: r.nome, escolha: r.escolha, h: hash_(r.token) })),
   }));
 }
 
