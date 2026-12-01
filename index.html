@@ -57,7 +57,7 @@
   .progresso{min-width:220px}
   .progresso .barra{height:10px;background:#EEF1FA;border-radius:99px;overflow:hidden;margin-top:6px}
   .progresso .barra div{height:100%;background:linear-gradient(90deg,var(--verde),var(--verde-2));border-radius:99px;transition:width .4s}
-  .progresso span{font-size:13px;font-weight:700;color:var(--tinta-2)}
+  #contagem{font-size:13px;font-weight:700;color:var(--tinta-2)}
 
   .cab{display:grid;grid-template-columns:1.05fr 1.3fr;gap:20px;padding:14px 30px;font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--tinta-2);border-bottom:1px solid var(--linha)}
   .grupo{padding:18px 30px 4px;font-family:"Fraunces",serif;font-style:italic;font-weight:600;font-size:18px;color:var(--azul);display:flex;align-items:center;gap:10px}
@@ -82,6 +82,13 @@
   .vaga.cheia .nome::before{content:"✓";display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--verde);color:#fff;font-size:12px}
   .vaga.cheia button{background:transparent;color:var(--tinta-2);padding:4px 6px;font-size:16px}
 
+  .sync{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--tinta-2);margin-bottom:4px}
+  .sync::before{content:"";width:8px;height:8px;border-radius:50%;background:#B8C0D4}
+  .sync.on{color:var(--verde)}.sync.on::before{background:var(--verde-2);box-shadow:0 0 0 4px rgba(66,218,46,.2);animation:pisca 2s infinite}
+  .vaga button:disabled{opacity:.6;cursor:wait}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,30px);opacity:0;pointer-events:none;z-index:20;
+    background:var(--verde);color:#fff;font-weight:700;font-size:14px;padding:12px 18px;border-radius:12px;box-shadow:0 12px 30px rgba(0,0,0,.2);transition:.3s;max-width:90vw;text-align:center}
+  .toast.mostra{opacity:1;transform:translate(-50%,0)}.toast.erro{background:var(--laranja)}
   .aviso{display:flex;gap:12px;align-items:flex-start;margin:22px 30px 30px;padding:16px 18px;border-radius:14px;background:#FFF4E8;color:#7A3410;font-size:14px;line-height:1.5}
   footer{text-align:center;color:var(--tinta-2);font-size:13px;margin-top:26px;line-height:1.6}
   footer b{color:var(--azul)}
@@ -127,57 +134,154 @@
         <p>Cada item tem algumas vagas. Basta escrever seu nome e confirmar.</p>
       </div>
       <div class="progresso">
+        <span class="sync" id="sync">Conectando…</span>
         <span id="contagem">0 de 0 vagas preenchidas</span>
         <div class="barra"><div id="barra" style="width:0"></div></div>
       </div>
     </div>
     <div class="cab"><div>Item</div><div>Quem vai trazer</div></div>
     <div id="lista"></div>
-    <div class="aviso">🎄 <div><b>Amostra visual.</b> Os itens acima são apenas exemplos para avaliar o layout; a lista definitiva será montada depois da sua aprovação. Nesta amostra os nomes ficam salvos só neste navegador.</div></div>
+    <div class="aviso" id="avisoAmostra">🎄 <div><b>Amostra visual.</b> Os itens acima são apenas exemplos para avaliar o layout; a lista definitiva será montada depois da sua aprovação. Nesta amostra os nomes ficam salvos só neste navegador.</div></div>
   </section>
   <footer>Feito com carinho pela equipe da <b>SEINFRA</b> · Recife, dezembro de 2026</footer>
 </main>
 
 <div class="amostra">AMOSTRA DE TESTE</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
-// ---------- Itens de exemplo (serão substituídos pela lista definitiva) ----------
-const ITENS = [
-  {grupo:"Bebidas", id:"cafe", ic:"☕", nome:"Café", desc:"Garrafa térmica de 1 litro", vagas:3},
-  {grupo:"Bebidas", id:"suco", ic:"🧃", nome:"Suco", desc:"Caixa ou garrafa de 1 litro", vagas:2},
-  {grupo:"Salgados", id:"pao", ic:"🥖", nome:"Pão francês ou pão de queijo", desc:"Cerca de 10 unidades", vagas:2},
-  {grupo:"Salgados", id:"cuscuz", ic:"🌽", nome:"Cuscuz", desc:"Uma cuscuzeira média", vagas:2},
-  {grupo:"Doces", id:"bolo", ic:"🍰", nome:"Bolo", desc:"Bolo de rolo, de macaxeira ou outro", vagas:3},
-  {grupo:"Frutas e utensílios", id:"frutas", ic:"🍉", nome:"Frutas cortadas", desc:"Um pote ou travessa", vagas:2},
-  {grupo:"Frutas e utensílios", id:"descart", ic:"🥤", nome:"Copos e pratos descartáveis", desc:"Um pacote de cada", vagas:1},
+// ================= CONFIGURAÇÃO =================
+// Cole aqui a URL do App da Web do Google Apps Script (termina em /exec).
+// Enquanto estiver vazia, a página funciona em modo de demonstração (salva só neste navegador).
+const API_URL = "";
+const ATUALIZAR_A_CADA = 8000; // ms
+// =================================================
+
+const DEMO = [
+  {grupo:"Bebidas", id:"cafe", icone:"☕", item:"Café", descricao:"Garrafa térmica de 1 litro", vagas:3},
+  {grupo:"Bebidas", id:"suco", icone:"🧃", item:"Suco", descricao:"Caixa ou garrafa de 1 litro", vagas:2},
+  {grupo:"Salgados", id:"pao", icone:"🥖", item:"Pão francês ou pão de queijo", descricao:"Cerca de 10 unidades", vagas:2},
+  {grupo:"Salgados", id:"cuscuz", icone:"🌽", item:"Cuscuz", descricao:"Uma cuscuzeira média", vagas:2},
+  {grupo:"Doces", id:"bolo", icone:"🍰", item:"Bolo", descricao:"Bolo de rolo, de macaxeira ou outro", vagas:3},
+  {grupo:"Frutas e utensílios", id:"frutas", icone:"🍉", item:"Frutas cortadas", descricao:"Um pote ou travessa", vagas:2},
+  {grupo:"Frutas e utensílios", id:"descart", icone:"🥤", item:"Copos e pratos descartáveis", descricao:"Um pacote de cada", vagas:1},
 ];
-const pre = {cafe:["Maria Souza"], bolo:["João Lima"]}; // nomes de exemplo
 
-let dados;
-try { dados = JSON.parse(localStorage.getItem("cafe-natalino-amostra")) || pre; } catch(e){ dados = pre; }
-const salvar = () => { try{ localStorage.setItem("cafe-natalino-amostra", JSON.stringify(dados)); }catch(e){} };
-const esc = s => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;"}[c]));
+const ls = {
+  get(k, d){ try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch(e){ return d; } },
+  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
+};
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;"}[c]));
+let meus = ls.get("cafe-natalino-meus", {});   // { hash: token } — nomes que este aparelho registrou
+let itens = [], ocupado = false;
 
+// ---------- Comunicação com a planilha ----------
+async function api(corpo){
+  const r = corpo
+    ? await fetch(API_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body:JSON.stringify(corpo)})
+    : await fetch(API_URL + "?t=" + Date.now());
+  return r.json();
+}
+function demoLista(){
+  const d = ls.get("cafe-natalino-demo", {cafe:[{nome:"Maria Souza",h:"x1"}], bolo:[{nome:"João Lima",h:"x2"}]});
+  return DEMO.map(i => ({...i, nomes: d[i.id] || []}));
+}
+function demoSalvar(lista){ const d = {}; lista.forEach(i => d[i.id] = i.nomes); ls.set("cafe-natalino-demo", d); }
+
+async function carregar(){
+  if (ocupado) return;
+  if (!API_URL){ itens = demoLista(); render(); return; }
+  try { const r = await api(); if (r.ok){ itens = r.itens; render(); status(true); } }
+  catch(e){ status(false); }
+}
+
+async function add(ev, id){
+  ev.preventDefault();
+  const form = ev.target, input = form.querySelector("input"), botao = form.querySelector("button");
+  const nome = input.value.replace(/\s+/g," ").trim().slice(0,40);
+  if (!nome){ input.focus(); return false; }
+  if (!API_URL){
+    const it = itens.find(i => i.id === id);
+    if (it.nomes.length >= it.vagas){ aviso("Esse item já está completo."); return false; }
+    const h = "d" + Date.now(); it.nomes.push({nome, h}); meus[h] = h; ls.set("cafe-natalino-meus", meus);
+    demoSalvar(itens); render(); aviso(`Obrigado, ${nome}! 🎄`); return false;
+  }
+  ocupado = true; botao.disabled = true; botao.textContent = "Salvando…";
+  try {
+    const r = await api({acao:"adicionar", id, nome});
+    if (r.ok){ meus[r.h] = r.token; ls.set("cafe-natalino-meus", meus); aviso(`Obrigado, ${nome}! Seu nome foi registrado 🎄`); }
+    else aviso(r.erro, true);
+    if (r.itens){ itens = r.itens; }
+  } catch(e){ aviso("Não foi possível salvar agora. Verifique a conexão e tente de novo.", true); }
+  ocupado = false; render(); return false;
+}
+
+async function remover(id, h){
+  if (!confirmarRemocao(id)) return;
+  if (!API_URL){
+    const it = itens.find(i => i.id === id); it.nomes = it.nomes.filter(n => n.h !== h);
+    delete meus[h]; ls.set("cafe-natalino-meus", meus); demoSalvar(itens); render(); return;
+  }
+  ocupado = true;
+  try {
+    const r = await api({acao:"remover", token: meus[h]});
+    if (r.ok){ delete meus[h]; ls.set("cafe-natalino-meus", meus); aviso("Nome removido."); } else aviso(r.erro, true);
+    if (r.itens) itens = r.itens;
+  } catch(e){ aviso("Não foi possível remover agora.", true); }
+  ocupado = false; render();
+}
+function confirmarRemocao(id){
+  const it = itens.find(i => i.id === id);
+  return window.confirm(`Remover seu nome de "${it ? it.item : "item"}"?`);
+}
+
+// ---------- Desenho da lista ----------
 function render(){
+  // preserva o que a pessoa está digitando durante a atualização automática
+  const digitando = {}; let foco = null;
+  document.querySelectorAll("#lista form.vaga input").forEach((inp, k) => {
+    if (inp.value) digitando[inp.dataset.k] = inp.value;
+    if (document.activeElement === inp) foco = inp.dataset.k;
+  });
   const el = document.getElementById("lista"); let html = "", grupo = "", total = 0, cheias = 0;
-  for (const it of ITENS){
-    if (it.grupo !== grupo){ grupo = it.grupo; html += `<div class="grupo">${grupo}</div>`; }
-    const nomes = dados[it.id] || []; total += it.vagas; cheias += Math.min(nomes.length, it.vagas);
+  for (const it of itens){
+    if (it.grupo !== grupo){ grupo = it.grupo; html += `<div class="grupo">${esc(grupo)}</div>`; }
+    const nomes = it.nomes || []; total += it.vagas; cheias += Math.min(nomes.length, it.vagas);
     const falta = it.vagas - nomes.length;
-    let vagas = nomes.map((n,i)=>`<div class="vaga cheia"><span class="nome">${esc(n)}</span><button title="Remover" onclick="remover('${it.id}',${i})">×</button></div>`).join("");
-    for (let i=0;i<falta;i++) vagas += `<form class="vaga" onsubmit="return add(event,'${it.id}')"><input maxlength="40" placeholder="Seu nome" aria-label="Seu nome para ${esc(it.nome)}"><button>Eu levo</button></form>`;
-    html += `<div class="linha"><div class="item"><div class="ic">${it.ic}</div><div><h3>${it.nome}</h3><p>${it.desc}</p>
+    let vagas = nomes.map(n => `<div class="vaga cheia"><span class="nome">${esc(n.nome)}</span>${meus[n.h] ? `<button title="Remover meu nome" onclick="remover('${esc(it.id)}','${esc(n.h)}')">×</button>` : ""}</div>`).join("");
+    for (let i=0;i<falta;i++){
+      const k = it.id + "-" + i;
+      vagas += `<form class="vaga" onsubmit="return add(event,'${esc(it.id)}')"><input data-k="${esc(k)}" maxlength="40" placeholder="Seu nome" aria-label="Seu nome para ${esc(it.item)}" value="${esc(digitando[k]||"")}"><button>Eu levo</button></form>`;
+    }
+    html += `<div class="linha"><div class="item"><div class="ic">${esc(it.icone)}</div><div><h3>${esc(it.item)}</h3><p>${esc(it.descricao)}</p>
       <span class="tag ${falta<=0?'ok':''}">${falta<=0?'Completo 🎉':falta+(falta>1?' vagas livres':' vaga livre')}</span></div></div>
       <div class="vagas">${vagas}</div></div>`;
   }
   el.innerHTML = html;
+  if (foco){ const f = el.querySelector(`input[data-k="${CSS.escape(foco)}"]`); if (f){ f.focus(); f.setSelectionRange(f.value.length, f.value.length); } }
   document.getElementById("contagem").textContent = `${cheias} de ${total} vagas preenchidas`;
-  document.getElementById("barra").style.width = (total? cheias/total*100 : 0) + "%";
+  document.getElementById("barra").style.width = (total ? cheias/total*100 : 0) + "%";
 }
-function add(e,id){ e.preventDefault(); const v = e.target.querySelector("input").value.trim(); if(!v) return false;
-  (dados[id] ||= []).push(v); salvar(); render(); return false; }
-function remover(id,i){ dados[id].splice(i,1); salvar(); render(); }
-render();
+
+function status(ok){
+  const s = document.getElementById("sync"); if (!s) return;
+  s.className = "sync " + (ok ? "on" : "off");
+  s.textContent = ok ? "Atualizado em tempo real" : "Reconectando…";
+}
+let tAviso;
+function aviso(msg, erro){
+  const t = document.getElementById("toast"); t.textContent = msg; t.className = "toast mostra" + (erro ? " erro" : "");
+  clearTimeout(tAviso); tAviso = setTimeout(() => t.className = "toast", 4200);
+}
+
+if (API_URL){
+  document.getElementById("avisoAmostra").remove(); document.querySelector(".amostra").remove();
+  setInterval(carregar, ATUALIZAR_A_CADA);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) carregar(); });
+} else {
+  status(false); document.getElementById("sync").textContent = "Modo de demonstração";
+}
+carregar();
 
 // ---------- Céu e varal de luzes ----------
 const ceu = document.getElementById("ceu");
