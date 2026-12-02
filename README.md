@@ -1,7 +1,7 @@
 # Café Natalino SEINFRA
 
 Lista colaborativa do café da manhã natalino da Secretaria de Infraestrutura da Prefeitura do Recife.
-**11/12 às 10h, no Gabinete da SEINFRA (9º Andar).**
+**14/12 às 10h, no Gabinete da SEINFRA (9º Andar).**
 
 A página (`index.html`) mostra os itens no centro e, ao lado, as vagas onde cada pessoa coloca o próprio nome.
 Os nomes ficam numa Planilha Google e aparecem para todos em tempo real (a página se atualiza a cada 8 segundos).
